@@ -15,6 +15,6 @@ A full-stack **Event Planning & Unlisted-Link RSVP** web application built with 
 ## AI Usage
 
 In accordance with the CS 34800 AI Acceptable Use Policy:
-* **AI Tools Used**: Google Antigravity AI coding assistant.
-* **Tasks Assisted With**: Setting up the initial basic skeleton of the project and researching methods to complete project deliverables.
+* **AI Tools Used**: Google Antigravity coding assistant.
+* **Tasks Assisted With**: Setting up the initial basic skeleton of the project and researching methods to complete project deliverables. Generating the testing suite. Setting up my Azure Container App and Flexible Server.
 * **Verification & Modification**: All code was reviewed and verified by me against official documentation and automated tests.

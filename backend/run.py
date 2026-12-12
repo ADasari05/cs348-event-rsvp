@@ -6,7 +6,7 @@ from app.routes import ensure_default_categories
 
 app = create_app()
 
-PG_MIGRATION_STATEMENTS = [
+PG_UPGRADE_STATEMENTS = [
     "ALTER TABLE events ADD COLUMN IF NOT EXISTS max_capacity INTEGER CHECK (max_capacity IS NULL OR max_capacity >= 1);",
     "ALTER TABLE events ADD COLUMN IF NOT EXISTS image_data BYTEA;",
     "ALTER TABLE events ADD COLUMN IF NOT EXISTS image_mimetype VARCHAR(50);",
@@ -14,23 +14,41 @@ PG_MIGRATION_STATEMENTS = [
     "DROP INDEX IF EXISTS ix_events_category_id;",
     "DROP INDEX IF EXISTS ix_rsvps_event_id;",
     "DROP INDEX IF EXISTS ix_rsvps_status;",
-    "CREATE INDEX IF NOT EXISTS ix_rsvp_statuses_sort_order ON rsvp_statuses (sort_order);",
-    "CREATE INDEX IF NOT EXISTS ix_events_creator_created ON events (creator_id, created_at DESC);",
-    "CREATE INDEX IF NOT EXISTS ix_events_creator_category_created ON events (creator_id, category_id, created_at DESC);",
-    "CREATE INDEX IF NOT EXISTS ix_rsvps_event_created ON rsvps (event_id, created_at DESC);",
 ]
+
+
+def _find_schema_path() -> str:
+    base = os.path.dirname(os.path.abspath(__file__))
+    for candidate in (
+        os.path.join(base, "database", "schema.sql"),       # Docker (/app/database/schema.sql)
+        os.path.join(base, "..", "database", "schema.sql"), # Local repo (../database/schema.sql)
+    ):
+        if os.path.isfile(candidate):
+            return os.path.abspath(candidate)
+    raise FileNotFoundError("Could not locate database/schema.sql")
 
 
 def init_db():
     with app.app_context():
         try:
-            db.create_all()
             if db.engine.dialect.name == "postgresql":
-                for stmt in PG_MIGRATION_STATEMENTS:
+                with open(_find_schema_path(), "r", encoding="utf-8") as f:
+                    schema_sql = f.read()
+                raw_conn = db.engine.raw_connection()
+                try:
+                    cur = raw_conn.cursor()
+                    cur.execute(schema_sql)
+                    cur.close()
+                    raw_conn.commit()
+                finally:
+                    raw_conn.close()
+                for stmt in PG_UPGRADE_STATEMENTS:
                     db.session.execute(text(stmt))
                 db.session.commit()
+            else:
+                db.create_all()
             ensure_default_categories()
-            print("[OK] Database tables (users, categories, rsvp_statuses, events, rsvps) created/verified successfully.")
+            print("[OK] Database tables and indexes initialized from database/schema.sql.")
         except Exception as e:
             db.session.rollback()
             print("\n[WARNING] [DATABASE CONNECTION]")

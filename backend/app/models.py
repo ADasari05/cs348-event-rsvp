@@ -10,7 +10,7 @@ class User(db.Model):
     __tablename__ = "users"
 
     id = db.Column(db.Integer, primary_key=True)
-    username = db.Column(db.String(80), unique=True, nullable=False, index=True)
+    username = db.Column(db.String(80), unique=True, nullable=False)
     password_hash = db.Column(db.String(255), nullable=False)
     created_at = db.Column(
         db.DateTime(timezone=True),
@@ -39,7 +39,7 @@ class Category(db.Model):
     __tablename__ = "categories"
 
     id = db.Column(db.Integer, primary_key=True)
-    name = db.Column(db.String(100), unique=True, nullable=False, index=True)
+    name = db.Column(db.String(100), unique=True, nullable=False)
 
     events = db.relationship("Event", back_populates="category")
 
@@ -55,8 +55,8 @@ class RSVPStatus(db.Model):
     __tablename__ = "rsvp_statuses"
 
     id = db.Column(db.Integer, primary_key=True)
-    label = db.Column(db.String(50), unique=True, nullable=False, index=True)
-    sort_order = db.Column(db.Integer, nullable=False, default=1, index=True)
+    label = db.Column(db.String(50), unique=True, nullable=False)
+    sort_order = db.Column(db.Integer, nullable=False, default=1)
 
     def to_dict(self):
         return {
@@ -69,8 +69,6 @@ class RSVPStatus(db.Model):
 class Event(db.Model):
     __tablename__ = "events"
     __table_args__ = (
-        db.Index("ix_events_creator_created", "creator_id", db.desc("created_at")),
-        db.Index("ix_events_creator_category_created", "creator_id", "category_id", db.desc("created_at")),
         db.CheckConstraint("max_capacity IS NULL OR max_capacity >= 1", name="ck_events_max_capacity"),
     )
 
@@ -139,10 +137,6 @@ class Event(db.Model):
 
 class RSVP(db.Model):
     __tablename__ = "rsvps"
-    __table_args__ = (
-        db.Index("ix_rsvps_event_status_guests", "event_id", "status", "party_size"),
-        db.Index("ix_rsvps_event_created", "event_id", db.desc("created_at")),
-    )
 
     id = db.Column(db.Integer, primary_key=True)
     event_id = db.Column(

@@ -11,6 +11,7 @@ COPY backend/requirements.txt ./
 RUN pip install --no-cache-dir -r requirements.txt
 COPY backend/app ./app
 COPY backend/run.py ./
+COPY database/schema.sql ./database/schema.sql
 COPY --from=frontend-build /frontend/dist ./static_frontend
 ENV PORT=8000
 EXPOSE 8000

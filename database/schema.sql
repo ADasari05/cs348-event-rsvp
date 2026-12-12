@@ -1,31 +1,36 @@
 -- ============================================================================
--- CS 34800 Database Systems — PostgreSQL Relational Schema
--- Event Planning & RSVP Application
+-- CS 34800 Database Systems — PostgreSQL Relational Schema & Indexes
+-- Event Planning & RSVP Application (Single Source of Truth for Indexes)
 -- ============================================================================
 
--- 1. USERS TABLE (Event Creators; UNIQUE constraint creates unique B-tree index on username)
+-- 1. USERS TABLE (Event Creators)
 CREATE TABLE IF NOT EXISTS users (
     id SERIAL PRIMARY KEY,
-    username VARCHAR(80) NOT NULL UNIQUE,
+    username VARCHAR(80) NOT NULL,
     password_hash VARCHAR(255) NOT NULL,
     created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
+
+CREATE UNIQUE INDEX IF NOT EXISTS ix_users_username ON users (username);
 
 
 -- 2. CATEGORIES TABLE (Dynamically Populates UI Drop-Downs — Deliverable 2c)
 CREATE TABLE IF NOT EXISTS categories (
     id SERIAL PRIMARY KEY,
-    name VARCHAR(100) NOT NULL UNIQUE
+    name VARCHAR(100) NOT NULL
 );
+
+CREATE UNIQUE INDEX IF NOT EXISTS ix_categories_name ON categories (name);
 
 
 -- 3. RSVP_STATUSES TABLE (Dynamically Populates RSVP & Filter Drop-Downs — Deliverable 2c)
 CREATE TABLE IF NOT EXISTS rsvp_statuses (
     id SERIAL PRIMARY KEY,
-    label VARCHAR(50) NOT NULL UNIQUE,
+    label VARCHAR(50) NOT NULL,
     sort_order INTEGER NOT NULL DEFAULT 1
 );
 
+CREATE UNIQUE INDEX IF NOT EXISTS ix_rsvp_statuses_label ON rsvp_statuses (label);
 CREATE INDEX IF NOT EXISTS ix_rsvp_statuses_sort_order ON rsvp_statuses (sort_order);
 
 

@@ -25,13 +25,16 @@ class EventRSVPTestCase(unittest.TestCase):
             db.drop_all()
 
     def test_health_endpoint(self):
+        """Health check returns online status and connected DB."""
         response = self.client.get("/api/health")
         self.assertEqual(response.status_code, 200)
         data = response.get_json()
         self.assertEqual(data["status"], "online")
         self.assertTrue(data["database"]["connected"])
+        print("\n  [PASS] /api/health -> status=online, db connected=True")
 
     def test_dynamic_categories(self):
+        """Categories load from DB and accept new dynamic entries."""
         response = self.client.get("/api/categories")
         self.assertEqual(response.status_code, 200)
         data = response.get_json()
@@ -41,8 +44,10 @@ class EventRSVPTestCase(unittest.TestCase):
         add_res = self.client.post("/api/categories", json={"name": "Hackathon"})
         self.assertEqual(add_res.status_code, 201)
         self.assertEqual(add_res.get_json()["data"]["name"], "Hackathon")
+        print("\n  [PASS] /api/categories -> seeded defaults + inserted 'Hackathon'")
 
     def test_auth_and_creator_only_event_permissions(self):
+        """Only the event creator can edit or delete their event."""
         # Register User A (creator)
         reg_a = self.client.post("/api/auth/register", json={"username": "alice", "password": "password123"})
         self.assertEqual(reg_a.status_code, 201)
@@ -87,8 +92,10 @@ class EventRSVPTestCase(unittest.TestCase):
         ok_edit = self.client.put(f"/api/events/{event_id}", json={"title": "Updated CS 34800 Session"})
         self.assertEqual(ok_edit.status_code, 200)
         self.assertEqual(ok_edit.get_json()["data"]["title"], "Updated CS 34800 Session")
+        print("\n  [PASS] Creator-only auth -> blocked non-creator PUT/DELETE (403), allowed creator update (200)")
 
     def test_rsvp_crud_and_filtered_report(self):
+        """RSVP inserts/deletes update filtered report counts and headcounts."""
         self.client.post("/api/auth/register", json={"username": "hostuser", "password": "pw"})
         ev_res = self.client.post("/api/events", json={
             "title": "Purdue Watch Party",
@@ -139,8 +146,10 @@ class EventRSVPTestCase(unittest.TestCase):
         self.assertEqual(owner_del.status_code, 200)
         rep3 = self.client.get(f"/api/events/{event_id}/report").get_json()
         self.assertEqual(rep3["summary"]["total_rsvps"], 2)
+        print("\n  [PASS] Filtered RSVP report -> before/after counts & headcounts verified; unauth delete blocked (401)")
 
     def test_sql_injection_protection(self):
+        """SQLi payloads fail auth, escape LIKE wildcards, and store as literal text."""
         self.client.post("/api/auth/register", json={"username": "alice", "password": "secret"})
         ev = self.client.post("/api/events", json={
             "title": "Security Review",
@@ -185,8 +194,10 @@ class EventRSVPTestCase(unittest.TestCase):
         self.assertEqual(ins.status_code, 201)
         self.assertEqual(ins.get_json()["data"]["attendee_name"], sqli_name)
         self.assertEqual(self.client.get(f"/api/events/{event_id}").status_code, 200)
+        print("\n  [PASS] SQLi protection -> auth bypass blocked (401), LIKE '%' escaped (0 matches), bad int rejected (400), DROP TABLE stored literally")
 
     def test_event_capacity_and_transactions(self):
+        """Event max_capacity enforces limits, serves DB images, and blocks shrinking below Going count."""
         self.client.post("/api/auth/register", json={"username": "capowner", "password": "pw"})
         create_res = self.client.post(
             "/api/events",
@@ -235,7 +246,8 @@ class EventRSVPTestCase(unittest.TestCase):
         # Cannot shrink max_capacity below confirmed Going headcount (2)
         shrink_res = self.client.put(f"/api/events/{event_id}", json={"max_capacity": 1})
         self.assertEqual(shrink_res.status_code, 409)
+        print("\n  [PASS] Capacity & DB image -> DB image served (200), Going overflow blocked (409), Maybe allowed (201), shrink blocked (409)")
 
 
 if __name__ == "__main__":
-    unittest.main()
+    unittest.main(verbosity=2)
